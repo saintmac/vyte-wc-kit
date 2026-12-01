@@ -1,43 +1,25 @@
 # vyte-wc-kit
 
-> **Proprietary.** © Vyte, all rights reserved. This repo is public only so Vyte components can install it without credentials. It is not open source and not licensed for any other use. See [LICENSE](LICENSE).
+> **Proprietary.** © Vyte, all rights reserved. Not open source and not licensed for any use outside Vyte. See [LICENSE](LICENSE).
 
-Shared embedding kit for Vyte **Vue 3.5 web components**. It makes a component work the same way:
-
-- inside **vyte-app** (AngularJS 1.2, embedded through `<vue-webcomponent component="…">`), and
-- on **client websites** (plain `<script>` + custom element tag).
-
-It replaces the helpers that were copied by hand into each Vue 2 web component (`NgProps.js`, `env` → API URL, event fan-out, `vue-translate-plugin`, `debugLog`).
-
-The kit never reads or modifies `window.Vue`. vyte-app loads Vue 2.5 globally, and each component bundles its own Vue 3.
+Shared helpers for Vyte's **Vue 3.5 web components**, so a component behaves the same whether it is embedded in an AngularJS page or in a plain HTML page. The kit never reads or modifies `window.Vue`.
 
 ## Install
-
-This is a git dependency, pinned to a release tag:
 
 ```bash
 npm i github:saintmac/vyte-wc-kit#v1.0.0
 ```
 
-```json
-"dependencies": { "vyte-wc-kit": "github:saintmac/vyte-wc-kit#v1.0.0" }
-```
+`prepare` builds `dist/` on install. Vue `^3.5` is a peer dependency.
 
-npm downloads the repo and runs `prepare`, which builds `dist/`. Vue `^3.5` is a peer dependency.
-
-The repo is public, so installing needs no token or SSH key (locally, in Docker and in CI).
-
-## Minimal component
+## Example
 
 ```ts
 // src/main.ts
 import { defineVyteElement } from 'vyte-wc-kit'
 import VyteHello from './VyteHello.ce.vue'
 
-defineVyteElement('vyte-hello', VyteHello, {
-  shadow: true, // default
-  fontUrls: ['https://fonts.googleapis.com/css?family=Assistant:400,600&display=swap'],
-})
+defineVyteElement('vyte-hello', VyteHello)
 ```
 
 ```vue
@@ -69,43 +51,41 @@ onReady(async () => {
 
 ### `defineVyteElement(tag, component, options?)`
 
-Wraps Vue's `defineCustomElement` and registers the tag once. If the script is loaded twice, the existing constructor is returned.
+Registers the custom element once (loading the script twice is safe).
 
-| Option         | Default |                                                                                           |
-| -------------- | ------- | ----------------------------------------------------------------------------------------- |
-| `shadow`       | `true`  | `false` renders in the light DOM (`shadowRoot: false`)                                    |
-| `styles`       | `[]`    | extra CSS strings, e.g. `import css from './x.css?inline'`                                |
-| `fontUrls`     | `[]`    | stylesheet URLs injected once into `<head>`. Fonts can't be declared inside a shadow root |
-| `globalCss`    |         | raw CSS injected once into `<head>` (`@font-face`, `:root` tokens)                        |
-| `configureApp` |         | `(app) => app.use(...)`                                                                   |
-| `nonce`        |         | CSP nonce for injected `<style>`                                                          |
+| Option         | Default |                                             |
+| -------------- | ------- | ------------------------------------------- |
+| `shadow`       | `true`  | `false` renders in the light DOM            |
+| `styles`       | `[]`    | extra CSS strings                           |
+| `fontUrls`     | `[]`    | stylesheet URLs injected once into `<head>` |
+| `globalCss`    |         | raw CSS injected once into `<head>`         |
+| `configureApp` |         | `(app) => app.use(...)`                     |
+| `nonce`        |         | CSP nonce for injected `<style>`            |
 
-In shadow mode, styles from `.ce.vue` files (the root and its children) and `styles` go into the shadow root. In light mode, Vue doesn't inject styles, so the kit puts the root component's styles and `styles` into one `<style data-vyte-wc="<tag>">` in `<head>`. In light mode, child-component styles must be passed through `styles`, and you should prefix your classes because nothing scopes them.
+In light DOM mode, the root component's styles and `styles` are injected into `<head>`; child-component styles must be passed through `styles`, and nothing scopes them.
+
+Use `shadow: false` only when the component wraps a library that queries `document`, teleports to `<body>`, or must join an outer `<form>`.
 
 ### `useNgReady(props, keys?)`
 
-This is the port of `NgProps.invalidProps()`. A value is _pending_ while it is a string containing `{{` (not yet interpolated by AngularJS) or a `NaN` number.
+Waits until the listed props are no longer pending (a string containing `{{`, or `NaN`), then calls `onReady` once per change. `isNgPending(value)` is exported too.
 
 ```ts
 const { ready, onReady } = useNgReady(props, ['env', 'team'])
-onReady(() => load()) // once all keys are valid, then on every change
+onReady(() => load())
 ```
-
-Changes made in the same tick are batched, so the `{{x}}` → value transition triggers **exactly one** call. `isNgPending(value)` is exported too.
 
 ### Attribute coercers
 
-Hosts can only set attributes (strings). Declare such props loosely, e.g. `String` / `[String, Boolean]`, and coerce them in a `computed`. Pending values return the default.
+Pending values return the default.
 
-| Helper                         | Example                                                                                      |
-| ------------------------------ | -------------------------------------------------------------------------------------------- |
-| `boolAttr(v, default = false)` | `''`, `'true'`, `'1'`, `'yes'`, `'on'` → `true`; `'false'`, `'0'`, `'no'`, `'off'` → `false` |
-| `numberAttr(v, default?)`      | `'30'` → `30`, invalid → default                                                             |
-| `listAttr(v, { separator })`   | `'a, b'` → `['a', 'b']`                                                                      |
-| `numberListAttr(v)`            | `'30,60'` → `[30, 60]`                                                                       |
-| `jsonAttr(v, default)`         | object (set as DOM property) → as is; JSON string → parsed; invalid → default                |
-
-**Properties vs attributes:** for complex data, prefer setting a DOM property from JS (`el.places = [...]`). Vue custom elements expose every prop as a property. JSON attributes are the fallback for AngularJS and plain HTML.
+| Helper                         | Example                                                 |
+| ------------------------------ | ------------------------------------------------------- |
+| `boolAttr(v, default = false)` | `''`, `'true'`, `'1'`, `'yes'`, `'on'` → `true`         |
+| `numberAttr(v, default?)`      | `'30'` → `30`                                           |
+| `listAttr(v, { separator })`   | `'a, b'` → `['a', 'b']`                                 |
+| `numberListAttr(v)`            | `'30,60'` → `[30, 60]`                                  |
+| `jsonAttr(v, default)`         | object → as is; JSON string → parsed; invalid → default |
 
 ### `useHostEvents(tag, events?)`
 
@@ -114,64 +94,38 @@ const { emit } = useHostEvents('vyte-slot-picker', ['slot-selected'])
 emit('slot-selected', { slot })
 ```
 
-Each event reaches the host through **5 channels**, all with the same `detail` object:
+Each event reaches the host, with the same `detail`, through:
 
-1. `CustomEvent('slot-selected', { detail, bubbles: true, composed: true })` on the element. This is what vyte-app's `jslisteners` listens to, and it crosses the shadow boundary.
-2. `window` → `CustomEvent('vyte-slot-picker:slot-selected', { detail })`
+1. a bubbling, composed `CustomEvent('slot-selected')` on the element
+2. `CustomEvent('vyte-slot-picker:slot-selected')` on `window`
 3. `window.vyteSlotPickerOnSlotSelected(detail)`, if defined
-4. Vue emit, only when the component is used as a plain Vue component, without a host element
-5. `el.onSlotSelected(cb)`, which registers a callback and returns an unregister function. Methods are installed on mount for the names listed in `events`.
+4. Vue emit, when used as a plain Vue component
+5. `el.onSlotSelected(cb)`, which returns an unregister function
 
-Names are normalized to kebab-case. A throwing listener is logged and doesn't stop the other channels. It works from child components too. Use `emit` from the kit rather than Vue's `emit` in custom elements: Vue's custom element emit puts the payload in `detail[0]`.
+Use this instead of Vue's `emit` in custom elements (Vue puts the payload in `detail[0]`).
 
-### API helpers
+### API, i18n, debug
 
 ```ts
-apiBaseUrl('prod') // https://api.vyte.in
-apiBaseUrl('dev', 'v2') // https://api-dev.vyte.in/v2
 await apiFetch('/slots/days', { env, token, query: { team } }) // JSON; throws ApiError(status, body)
-```
+apiBaseUrl(env, version?)
 
-### i18n
-
-```ts
 const i18n = createI18n({ en: {...}, fr: {...} }, { fallback: 'en' })
-const { t, locale } = i18n.useI18n(() => props.lang) // 'fr-FR' → 'fr', unknown → fallback
-t('hello', { name: 'Martin' })                        // 'Bonjour Martin'
-formatDate(date, locale.value, { weekday: 'long' })   // Intl, replaces moment locales
-formatTime(date, locale.value, { hour12: false, timeZone: 'Europe/Paris' })
+const { t, locale } = i18n.useI18n(() => props.lang) // 'fr-FR' → 'fr'
+formatDate(date, locale.value, { weekday: 'long' })
+formatTime(date, locale.value, { hour12: false })
+
+debugLog(tag, ...args) // only when localStorage.vytedebug === 'true'
 ```
-
-A missing key falls back to the fallback locale, then to the key itself, logged via `debugLog`.
-
-### `debugLog(tag, ...args)`
-
-Logs only when `localStorage.vytedebug === 'true'`, and survives blocked storage.
-
-## Shadow DOM or light DOM?
-
-Shadow DOM is the default. It isolates the component from client-site CSS and stops its CSS from leaking out. Design-system tokens still pass through as CSS custom properties; use `vyte-design-system`'s `*.host.css`.
-
-Use `shadow: false` when the component:
-
-- wraps a library that looks things up in `document` (Google Maps, some date pickers);
-- teleports popovers or modals to `<body>`;
-- must take part in an outer `<form>` or browser autofill.
 
 ## Development
 
 ```bash
 npm ci
-npm test          # vitest (jsdom)
-npm run lint      # eslint + typescript-eslint
+npm test
+npm run lint
 npm run typecheck
-npm run build     # tsc → dist/
+npm run build
 ```
 
-## Releasing
-
-1. Update `version` in `package.json` and add a `## [x.y.z]` section to `CHANGELOG.md`.
-2. Merge to `master`, then `git tag vX.Y.Z && git push origin vX.Y.Z`.
-3. `release.yml` runs CI, checks the tag matches `package.json`, and creates a GitHub release from the changelog.
-
-Semver: breaking changes only in major versions. Consumers pin `#vX.Y.Z`, and Renovate opens bump PRs.
+Releases are `vX.Y.Z` tags matching `package.json`, with a `CHANGELOG.md` entry.
