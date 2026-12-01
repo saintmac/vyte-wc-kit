@@ -1,6 +1,6 @@
 # vyte-wc-kit
 
-Shared TypeScript library for Vyte Vue 3.5 web components. Consumed as a git dependency pinned to a tag (`github:saintmac/vyte-wc-kit#vX.Y.Z`); `prepare` builds `dist/` with `tsc`.
+Shared TypeScript library for Vyte Vue 3.5 web components. Public repo but proprietary (see LICENSE): never add an open-source licence. Consumed as a git dependency pinned to a tag (`github:saintmac/vyte-wc-kit#vX.Y.Z`); `prepare` builds `dist/` with `tsc`.
 
 ## Layout
 
