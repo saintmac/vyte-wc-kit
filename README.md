@@ -1,5 +1,7 @@
 # vyte-wc-kit
 
+> **Proprietary.** © Vyte, all rights reserved. This repo is public only so Vyte components can install it without credentials. It is not open source and not licensed for any other use. See [LICENSE](LICENSE).
+
 Shared embedding kit for Vyte **Vue 3.5 web components**. It makes a component work the same way:
 
 - inside **vyte-app** (AngularJS 1.2, embedded through `<vue-webcomponent component="…">`), and
@@ -11,7 +13,7 @@ The kit never reads or modifies `window.Vue`. vyte-app loads Vue 2.5 globally, a
 
 ## Install
 
-This is a private git dependency, pinned to a release tag:
+This is a git dependency, pinned to a release tag:
 
 ```bash
 npm i github:saintmac/vyte-wc-kit#v1.0.0
@@ -21,15 +23,9 @@ npm i github:saintmac/vyte-wc-kit#v1.0.0
 "dependencies": { "vyte-wc-kit": "github:saintmac/vyte-wc-kit#v1.0.0" }
 ```
 
-npm clones the repo and runs `prepare`, which builds `dist/`. Vue `^3.5` is a peer dependency.
+npm downloads the repo and runs `prepare`, which builds `dist/`. Vue `^3.5` is a peer dependency.
 
-Access to the private repo:
-
-| Where          | How                                                                                                                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local          | SSH key or `gh auth login` with access to `saintmac/vyte-wc-kit`                                                                                                                                                    |
-| Docker         | pass a read token as `GITHUB_TOKEN`; the container rewrites git URLs to HTTPS (see vyte-wc-template's `docker-compose.yml`)                                                                                         |
-| GitHub Actions | repo secret `VYTE_WC_KIT_TOKEN` (fine-grained token, _Contents: read_ on this repo), then `git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "ssh://git@github.com/"` before `npm ci` |
+The repo is public, so installing needs no token or SSH key (locally, in Docker and in CI).
 
 ## Minimal component
 
